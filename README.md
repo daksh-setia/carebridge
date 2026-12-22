@@ -59,34 +59,44 @@
 - Python 3.11+
 - Node.js 18+ and npm
 
-### 1. Run the Full-Stack Application (FastAPI serves both API & Frontend UI)
+### 1. Clone & Configure Environment
 
-```powershell
-cd C:\Users\aditi\.gemini\antigravity\scratch\carebridge-ai
+```bash
+git clone https://github.com/daksh-setia/carebridge.git
+cd carebridge
 
-# Activate your Python environment or use system Python
+# Copy the environment template and add your Gemini API key (optional; local fallback is built in)
+cp .env.example .env
+```
+
+On PowerShell, use `Copy-Item .env.example .env`.
+
+### 2. Install & Run the Full-Stack Application (FastAPI serves both API & Frontend UI)
+
+```bash
+pip install -r backend/requirements.txt
+cd frontend && npm install && npm run build && cd ..
 python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser!
 
-### 2. Optional: Run Frontend in Vite Dev Server (Hot-Reload Mode)
+### 3. Optional: Run Frontend in Vite Dev Server (Hot-Reload Mode)
 
-```powershell
-cd C:\Users\aditi\.gemini\antigravity\scratch\carebridge-ai\frontend
+```bash
+cd frontend
 npm run dev
 ```
 Open **[http://localhost:5173](http://localhost:5173)** in your browser.
 
-### 3. Run Backend Unit Tests
+### 4. Run Backend Unit Tests
 
-```powershell
-cd C:\Users\aditi\.gemini\antigravity\scratch\carebridge-ai
+```bash
 python -m pytest backend/tests -v
 ```
 
-### 4. Run Live Model Benchmarks
+### 5. Run Live Model Benchmarks
 
-```powershell
+```bash
 python -c "from backend.app.services.benchmark_runner import BenchmarkRunner; res = BenchmarkRunner.run_benchmark(); print('Avg F1:', res.average_f1_score, 'Hallucination Prevention:', res.hallucination_prevention_rate, '%')"
 ```
 
@@ -95,47 +105,68 @@ python -c "from backend.app.services.benchmark_runner import BenchmarkRunner; re
 ## 📁 Repository Structure
 
 ```
-carebridge-ai/
+carebridge/
+├── api/
+│   ├── index.py                     # Vercel serverless FastAPI entry point
+│   └── requirements.txt
 ├── backend/
 │   ├── app/
 │   │   ├── main.py                  # FastAPI application & SPA static router
 │   │   ├── models/
 │   │   │   ├── care_plan.py         # Pydantic schemas (CarePlan, Medication, Task, Appointment)
-│   │   │   ├── safety.py            # AmbiguityFlag, SafetyAuditResult
-│   │   │   └── evaluation.py        # BenchmarkResult, MetricScore, OverallBenchmarkReport
+│   │   │   ├── caregiver.py         # Caregiver coordination models
+│   │   │   ├── evaluation.py        # BenchmarkResult, MetricScore, OverallBenchmarkReport
+│   │   │   ├── notification.py      # Reminder & notification models
+│   │   │   └── safety.py            # AmbiguityFlag, SafetyAuditResult
 │   │   ├── services/
 │   │   │   ├── ai_extractor.py      # Gemini AI extraction + local clinical NLP fallback
+│   │   │   ├── benchmark_runner.py  # Ground-truth evaluation harness
+│   │   │   ├── caregiver_service.py # Caregiver sharing & coordination service
+│   │   │   ├── document_parser.py   # Document ingestion & parsing utilities
+│   │   │   ├── drug_info_service.py # Medication reference & safety context
+│   │   │   ├── notification_service.py
+│   │   │   ├── real_delivery_service.py
 │   │   │   ├── safety_auditor.py    # Ambiguity detection & dosage-safety guardrails
-│   │   │   ├── timeline_service.py  # Recovery timeline sequencing & phase bucketing
 │   │   │   ├── task_service.py      # Daily task state machine & adherence calculator
-│   │   │   └── benchmark_runner.py  # Ground-truth evaluation harness
+│   │   │   └── timeline_service.py  # Recovery timeline sequencing & phase bucketing
 │   │   └── data/
 │   │       └── synthetic_cases.json # 5 curated clinical vignettes with ground truth
 │   ├── tests/
-│   │   ├── test_ai_extractor.py     # Extraction unit tests
-│   │   ├── test_safety_auditor.py   # Safety & ambiguity tests
-│   │   └── test_benchmark.py        # Benchmark harness test
+│   │   ├── test_ai_extractor.py
+│   │   ├── test_benchmark.py
+│   │   ├── test_document_validation.py
+│   │   ├── test_drug_info_and_safety.py
+│   │   ├── test_practical_features.py
+│   │   ├── test_real_delivery.py
+│   │   └── test_safety_auditor.py
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── Navigation.tsx       # App header with clinical safety badge
-│   │   │   ├── IngestionHub.tsx     # Ingestion workspace & sample cases
-│   │   │   ├── ValidationReview.tsx # Human-in-the-loop validation workspace
-│   │   │   ├── CarePlanView.tsx     # Structured care plan & patient summary
-│   │   │   ├── TimelineView.tsx     # Interactive recovery timeline & appointments
-│   │   │   ├── TaskTracker.tsx      # Daily checklist & adherence progress ring
-│   │   │   ├── BenchmarkDashboard.tsx # Live AI safety scorecard & Bloom's taxonomy matrix
-│   │   │   └── ClarificationModal.tsx # Printable Doctor Visit preparation sheet
-│   │   ├── types/
-│   │   │   └── index.ts             # TypeScript type definitions
+│   │   │   ├── AuthScreen.tsx         # Authentication view
+│   │   │   ├── BrandLogo.tsx          # Brand identity mark
+│   │   │   ├── CarePlanView.tsx       # Structured care plan & patient summary
+│   │   │   ├── ClarificationModal.tsx # Printable Doctor Visit preparation sheet
+│   │   │   ├── DocumentScanner.tsx    # Prescription & discharge note scanner (OCR)
+│   │   │   ├── LandingPage.tsx        # Marketing & overview landing page
+│   │   │   ├── Navigation.tsx         # App header with clinical safety badge
+│   │   │   ├── TaskTracker.tsx        # Daily checklist & adherence progress ring
+│   │   │   ├── TimelineView.tsx       # Interactive recovery timeline & appointments
+│   │   │   └── ValidationReview.tsx   # Human-in-the-loop validation workspace
 │   │   ├── api/
-│   │   │   └── client.ts            # REST API client
-│   │   ├── App.tsx                  # Root application container
-│   │   └── index.css                # Tailwind CSS v4 styling
+│   │   │   ├── client.ts              # REST API client
+│   │   │   └── resilientEngine.ts     # Resilient offline/fallback engine
+│   │   ├── types/
+│   │   │   └── index.ts               # TypeScript type definitions
+│   │   ├── App.tsx                    # Root application container
+│   │   └── index.css                  # Tailwind CSS v4 styling
 │   ├── package.json
 │   ├── vite.config.ts
 │   └── tsconfig.json
+├── .env.example
+├── vercel.json
+├── package.json
+├── requirements.txt
 └── README.md
 ```
 
